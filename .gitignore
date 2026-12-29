@@ -10,3 +10,4 @@ data/
 Thumbs.db
 .vscode/
 .idea/
+backend/empty-database.tgz

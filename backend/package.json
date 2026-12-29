@@ -6,6 +6,7 @@
   "main": "src/server.js",
   "license": "MIT",
   "scripts": {
+    "build": "node src/build-snapshot.js",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "reset-password": "node src/reset-password.js",

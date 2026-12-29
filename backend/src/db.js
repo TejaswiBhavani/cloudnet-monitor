@@ -3,6 +3,9 @@
  * or PGlite (PostgreSQL compiled to WebAssembly) inside this process when it is not.
  * Both run the same SQL.
  */
+const fs = require('fs');
+const path = require('path');
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
@@ -89,10 +92,20 @@ async function openPostgres(url, ssl) {
   };
 }
 
+// Made by build-snapshot.js. Optional: without it, the database is created from nothing, which only takes more memory.
+const SNAPSHOT = path.join(__dirname, '..', 'empty-database.tgz');
+// PostgreSQL reserves memory for a busy server by default. One app with a few users needs far less.
+const SMALL = ['shared_buffers=16MB', 'wal_buffers=1MB', 'maintenance_work_mem=8MB', 'max_wal_size=32MB', 'min_wal_size=32MB'];
+
 async function openEmbedded(dataDir) {
   const { PGlite } = require('@electric-sql/pglite');
-  if (dataDir) require('fs').mkdirSync(dataDir, { recursive: true });
-  const pg = await PGlite.create(dataDir || undefined);
+  const isNew = !dataDir || !fs.existsSync(path.join(dataDir, 'PG_VERSION'));
+  if (dataDir) fs.mkdirSync(dataDir, { recursive: true });
+  const pg = await PGlite.create({
+    dataDir: dataDir || undefined,
+    startParams: [...PGlite.defaultStartParams, ...SMALL.flatMap((setting) => ['-c', setting])],
+    loadDataDir: isNew && fs.existsSync(SNAPSHOT) ? new Blob([fs.readFileSync(SNAPSHOT)]) : undefined,
+  });
   return {
     kind: dataDir ? 'embedded' : 'embedded (in memory)',
     query: async (sql, params = []) => (await pg.query(sql, params)).rows,
@@ -107,4 +120,4 @@ async function openDatabase({ databaseUrl, databaseSsl, embeddedDataDir }) {
   return db;
 }
 
-module.exports = { openDatabase };
+module.exports = { openDatabase, SNAPSHOT };

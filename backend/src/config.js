@@ -5,14 +5,6 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const flag = (value, fallback) => (value === undefined || value === '' ? fallback : value === 'true');
 const number = (value, fallback) => (Number(value) > 0 ? Number(value) : fallback);
 
-function databaseUrl(env) {
-  if (env.DATABASE_URL) return env.DATABASE_URL;
-  if (!env.POSTGRES_HOST) return null;
-  const user = encodeURIComponent(env.POSTGRES_USER || 'postgres');
-  const password = encodeURIComponent(env.POSTGRES_PASSWORD || '');
-  return `postgres://${user}:${password}@${env.POSTGRES_HOST}:${env.POSTGRES_PORT || 5432}/${env.POSTGRES_DB || 'cloudnet_monitor'}`;
-}
-
 function dataDir(value, production) {
   if (value === 'memory' || (!value && production)) return null;
   return path.resolve(__dirname, '..', value || 'data');
@@ -23,7 +15,7 @@ function loadConfig(env = process.env) {
   return {
     port: number(env.PORT, 3001),
     logLevel: env.LOG_LEVEL || 'info',
-    databaseUrl: databaseUrl(env),
+    databaseUrl: env.DATABASE_URL || null,
     databaseSsl: flag(env.DATABASE_SSL, false),
     // Folder for the embedded database. null means "keep it in memory", the default on hosted servers.
     embeddedDataDir: dataDir(env.EMBEDDED_DB_DIR, production),

@@ -6,7 +6,7 @@ interface Session {
   user: User | null;
   loading: boolean;
   live: boolean;
-  signIn: (path: '/auth/login' | '/auth/demo', body?: unknown) => Promise<void>;
+  signIn: (path: '/auth/login' | '/auth/demo' | '/auth/setup', body?: unknown) => Promise<void>;
   signOut: () => void;
   can: (role: Role) => boolean;
 }

@@ -65,14 +65,18 @@ class Monitor {
     try {
       const reading = await this.poll(device, { timeoutMs: this.config.snmpTimeoutMs });
       const interfaces = this.withRates(reading, previous);
-      const known = (key) => interfaces.map((i) => i[key]).filter((v) => v !== null);
+      // Traffic on a VLAN or a bundle also passes a physical port. Count it there, once.
+      const physical = interfaces.filter((i) => i.kind === 'physical');
+      const counted = physical.length ? physical : interfaces;
+      const links = physical.length ? interfaces.filter((i) => i.kind !== 'virtual') : interfaces;
+      const known = (key, list = counted) => list.map((i) => i[key]).filter((v) => v !== null);
       const sum = (values) => (values.length ? values.reduce((a, b) => a + b, 0) : null);
       const metrics = {
         up: 1,
         latency: reading.latency,
         cpu: reading.cpu,
         memory: reading.memory,
-        utilization: known('utilization').length ? Math.max(...known('utilization')) : null,
+        utilization: known('utilization', links).length ? Math.max(...known('utilization', links)) : null,
         traffic_in: sum(known('inBps')),
         traffic_out: sum(known('outBps')),
         errors: sum(known('errorRate')),
@@ -123,8 +127,8 @@ class Monitor {
     return {
       status: state.status, metrics: state.metrics, lastPoll: state.lastPoll, lastSeen: state.lastSeen,
       uptime: state.uptime, error: state.error, description: state.description,
-      interfaces: state.interfaces.map(({ index, name, speed, up, adminUp, inBps, outBps, utilization, errorRate }) => (
-        { index, name, speed, up, adminUp, inBps, outBps, utilization, errorRate })),
+      interfaces: state.interfaces.map(({ index, name, kind, speed, up, adminUp, inBps, outBps, utilization, errorRate }) => (
+        { index, name, kind, speed, up, adminUp, inBps, outBps, utilization, errorRate })),
     };
   }
 }

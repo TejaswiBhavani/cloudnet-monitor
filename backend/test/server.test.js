@@ -11,7 +11,7 @@ require('../src/logger').level = 'error';
 // Set TEST_DATABASE_URL to run the same tests against a real, empty PostgreSQL database.
 const settings = (extra = {}) => ({
   ...loadConfig({ ADMIN_PASSWORD: 'correct horse', JWT_SECRET: 'test', PROMETHEUS_TOKEN: 'scrape', SNMP_TIMEOUT_MS: '200', DATABASE_URL: process.env.TEST_DATABASE_URL }),
-  simulatorPort: 26100, frontendDir: '/does-not-exist', ...extra,
+  embeddedDataDir: null, monitorThisComputer: false, simulatorPort: 26100, frontendDir: '/does-not-exist', ...extra,
 });
 
 test('the whole system, over real SNMP', async (t) => {

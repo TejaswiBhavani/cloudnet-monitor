@@ -9,7 +9,7 @@ export interface User { id: number; username: string; role: Role; demo: boolean 
 export interface Fault { deviceId: string; type: string; label: string; until: number }
 export interface Forecast { deviceId: string; deviceName: string; metric: MetricName; current: number; perHour: number; hoursToLimit: number; limit: number }
 export interface NetworkInterface {
-  index: number; name: string; speed: number; up: boolean; adminUp: boolean;
+  index: number; name: string; kind: 'physical' | 'aggregate' | 'virtual'; speed: number; up: boolean; adminUp: boolean;
   inBps: number | null; outBps: number | null; utilization: number | null; errorRate: number | null;
 }
 export interface Device {
@@ -42,7 +42,7 @@ export interface ReportRow {
 }
 export interface Meta {
   metrics: Record<MetricName, { label: string; unit: string; help: string }>; deviceTypes: string[]; faults: Record<string, string>;
-  demo: boolean; simulator: boolean; pollIntervalSeconds: number; database: string; webhook: boolean; lastRound: number | null;
+  demo: boolean; simulator: boolean; thisComputer: boolean; pollIntervalSeconds: number; database: string; webhook: boolean; lastRound: number | null;
 }
 
 const KEY = 'cloudnet-token';

@@ -1,4 +1,3 @@
-const crypto = require('crypto');
 const path = require('path');
 
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
@@ -14,16 +13,26 @@ function databaseUrl(env) {
   return `postgres://${user}:${password}@${env.POSTGRES_HOST}:${env.POSTGRES_PORT || 5432}/${env.POSTGRES_DB || 'cloudnet_monitor'}`;
 }
 
+function dataDir(value, production) {
+  if (value === 'memory' || (!value && production)) return null;
+  return path.resolve(__dirname, '..', value || 'data');
+}
+
 function loadConfig(env = process.env) {
+  const production = env.NODE_ENV === 'production';
   return {
     port: number(env.PORT, 3001),
     logLevel: env.LOG_LEVEL || 'info',
     databaseUrl: databaseUrl(env),
     databaseSsl: flag(env.DATABASE_SSL, false),
-    // Folder for the embedded database. Empty means "keep it in memory".
-    embeddedDataDir: env.EMBEDDED_DB_DIR || null,
-    // Without a secret, sign-ins simply end when the server restarts.
-    jwtSecret: env.JWT_SECRET || crypto.randomBytes(48).toString('hex'),
+    // Folder for the embedded database. null means "keep it in memory", the default on hosted servers.
+    embeddedDataDir: dataDir(env.EMBEDDED_DB_DIR, production),
+    // Without a secret here, one is created and kept in the database.
+    jwtSecret: env.JWT_SECRET || null,
+    // On your own computer, the first person to open the app creates the administrator account.
+    // On a hosted server that could be anyone, so it needs ADMIN_PASSWORD instead.
+    allowSetup: !production,
+    monitorThisComputer: flag(env.MONITOR_THIS_COMPUTER, !production),
     adminPassword: env.ADMIN_PASSWORD || null,
     demoMode: flag(env.DEMO_MODE, true),
     simulatorPort: number(env.SIMULATOR_PORT, 16100),

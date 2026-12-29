@@ -11,6 +11,9 @@ const { FAULTS } = require('./simulator');
 const TYPES = ['router', 'switch', 'firewall', 'server', 'access_point', 'printer', 'ups', 'other'];
 const text = Joi.string().trim().max(120);
 const range = Joi.string().valid(...Object.keys(RANGES)).default('24h');
+const username = Joi.string().trim().lowercase().pattern(/^[a-z0-9._-]{2,40}$/).invalid('demo').required().messages({
+  'string.pattern.base': 'The username needs 2 to 40 letters, numbers, dots or dashes, without spaces', 'any.invalid': 'That username is reserved',
+});
 const password = Joi.string().min(10).max(72);
 const id = Joi.object({ id: Joi.number().integer().min(1).max(2147483647).required() });
 
@@ -47,7 +50,7 @@ const csvCell = (value) => {
   return /[",\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
 };
 
-function createApi({ store, alerts, monitor, auth, simulator, config, databaseKind, broadcast }) {
+function createApi({ store, alerts, monitor, auth, simulator, computer, config, databaseKind, broadcast }) {
   const router = express.Router();
   const operator = atLeast('operator');
   const admin = atLeast('admin');
@@ -87,7 +90,9 @@ function createApi({ store, alerts, monitor, auth, simulator, config, databaseKi
     res.json(await auth.login(body.username, body.password));
   }));
   router.post('/auth/demo', signIn, wrap(async (req, res) => res.json(auth.demo())));
-  router.get('/status', (req, res) => res.json({ demo: config.demoMode }));
+  // The sign-in page asks this first, to know what to offer.
+  router.get('/status', wrap(async (req, res) => res.json({ demo: config.demoMode, setup: await auth.canSetUp(req) })));
+  router.post('/auth/setup', signIn, wrap(async (req, res) => res.status(201).json(await auth.setUp(req, check(Joi.object({ username, password: password.required() }), req.body)))));
 
   router.use(auth.required());
 
@@ -101,7 +106,7 @@ function createApi({ store, alerts, monitor, auth, simulator, config, databaseKi
 
   router.get('/users', admin, wrap(async (req, res) => res.json(await store.db.query('SELECT id, username, role, created_at FROM users ORDER BY username'))));
   router.post('/users', admin, wrap(async (req, res) => {
-    const body = check(Joi.object({ username: Joi.string().pattern(/^[a-z0-9._-]{2,40}$/).invalid('demo').required().messages({ 'string.pattern.base': 'username can use lowercase letters, numbers, dots and dashes' }), password: password.required(), role: Joi.string().valid('viewer', 'operator', 'admin').required() }), req.body);
+    const body = check(Joi.object({ username, password: password.required(), role: Joi.string().valid('viewer', 'operator', 'admin').required() }), req.body);
     res.status(201).json(await auth.createUser(body));
   }));
   router.delete('/users/:id', admin, wrap(async (req, res) => {
@@ -112,7 +117,7 @@ function createApi({ store, alerts, monitor, auth, simulator, config, databaseKi
   }));
 
   router.get('/meta', (req, res) => res.json({
-    metrics: METRICS, deviceTypes: TYPES, faults: FAULTS, demo: config.demoMode, simulator: Boolean(simulator),
+    metrics: METRICS, deviceTypes: TYPES, faults: FAULTS, demo: config.demoMode, simulator: Boolean(simulator), thisComputer: Boolean(computer),
     pollIntervalSeconds: config.pollIntervalMs / 1000, database: databaseKind, webhook: Boolean(config.alertWebhookUrl), lastRound: monitor.lastRound,
   }));
 

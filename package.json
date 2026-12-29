@@ -8,6 +8,7 @@
     "dev": "concurrently -n api,web -c blue,magenta \"npm run dev -w backend\" \"npm run dev -w frontend\"",
     "build": "npm run build -w frontend",
     "start": "npm start -w backend",
+    "reset-password": "npm run reset-password -w backend",
     "test": "npm test -w backend && npm test -w frontend",
     "lint": "eslint backend frontend/src"
   },

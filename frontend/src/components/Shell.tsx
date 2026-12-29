@@ -77,7 +77,7 @@ export default function Shell() {
       <Box component="main" id="main" sx={{ flex: 1, minWidth: 0, p: { xs: 2, sm: 3, lg: 4 }, pt: { xs: 11, md: 4 }, maxWidth: 1480, mx: 'auto' }}>
         {meta?.demo && user!.demo && (
           <Alert severity="info" variant="outlined" className="no-print" sx={{ mb: 3 }}>
-            You are looking at a simulated office network. The devices are invented, but they are polled over real SNMP. Open one to break it and watch what happens.
+            You are looking at a simulated office network. The devices are invented, but they are polled over real SNMP. Open one to break it and watch what happens.{meta.thisComputer && ' "This computer" is the exception: its readings are real.'}
           </Alert>
         )}
         <Suspense fallback={<Loading />}><Outlet /></Suspense>

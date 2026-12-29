@@ -43,7 +43,7 @@ export default function DeviceForm({ device, devices, onClose }: { device: Devic
               {field('parent_id', 'Reached through', { select: true, helperText: 'Used to find the cause of an outage', children: [<MenuItem key="" value="">Connected directly</MenuItem>, ...devices.filter((d) => d.id !== device?.id).map((d) => <MenuItem key={d.id} value={d.id}>{d.name}</MenuItem>)] })}
             </Stack>
             <Stack {...row}>
-              {field('vendor', 'Vendor', { helperText: 'Use "cisco" for Cisco CPU and memory' })}
+              {field('vendor', 'Vendor', { helperText: 'Only a note. The maker is detected.' })}
               {field('model', 'Model')}
             </Stack>
             <Stack {...row}>

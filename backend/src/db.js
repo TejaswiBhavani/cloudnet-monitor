@@ -11,6 +11,10 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT NOT NULL CHECK (role IN ('admin', 'operator', 'viewer')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS devices (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -87,6 +91,7 @@ async function openPostgres(url, ssl) {
 
 async function openEmbedded(dataDir) {
   const { PGlite } = require('@electric-sql/pglite');
+  if (dataDir) require('fs').mkdirSync(dataDir, { recursive: true });
   const pg = await PGlite.create(dataDir || undefined);
   return {
     kind: dataDir ? 'embedded' : 'embedded (in memory)',

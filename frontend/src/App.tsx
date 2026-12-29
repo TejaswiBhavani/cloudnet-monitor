@@ -1,92 +1,38 @@
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { lazy } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import { Loading } from './components/Basics';
+import Shell from './components/Shell';
+import Login from './pages/Login';
+import { useSession } from './session';
 
-// Layout components
-import Layout from './components/Layout/Layout';
-import ProtectedRoute from './components/ProtectedRoute';
-import { LoadingSpinner } from './components/Common';
+const Overview = lazy(() => import('./pages/Overview'));
+const Devices = lazy(() => import('./pages/Devices'));
+const DeviceDetail = lazy(() => import('./pages/DeviceDetail'));
+const Metrics = lazy(() => import('./pages/Metrics'));
+const Topology = lazy(() => import('./pages/Topology'));
+const Alerts = lazy(() => import('./pages/Alerts'));
+const Reports = lazy(() => import('./pages/Reports'));
+const Settings = lazy(() => import('./pages/Settings'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
-// Page components
-import LoginPage from './pages/LoginPage';
-import DashboardPage from './pages/DashboardPage';
-import DevicesPage from './pages/DevicesPage';
-import DeviceDetailPage from './pages/DeviceDetailPage';
-import MetricsPage from './pages/MetricsPage';
-import AlertsPage from './pages/AlertsPage';
-import TopologyPage from './pages/TopologyPage';
-import ReportsPage from './pages/ReportsPage';
-import SettingsPage from './pages/SettingsPage';
-import NotFoundPage from './pages/NotFoundPage';
-
-// Context
-import { useAuth } from './context/AuthContext';
-
-const App: React.FC = () => {
-  const { isAuthenticated, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <LoadingSpinner
-        fullScreen
-        message="Loading CloudNet Monitor..."
-        subMessage="Please wait while we initialize your dashboard"
-      />
-    );
-  }
-
+export default function App() {
+  const { user, loading } = useSession();
+  if (loading) return <Loading />;
+  // The address stays the same while signing in, so a shared link still opens the right page afterwards.
+  if (!user) return <Login />;
   return (
     <Routes>
-      {/* Public routes */}
-      <Route
-        path="/login"
-        element={
-          isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />
-        }
-      />
-
-      {/* Protected routes with layout */}
-      <Route
-        path="/*"
-        element={
-          <ProtectedRoute>
-            <Layout>
-              <Routes>
-                {/* Default redirect */}
-                <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                
-                {/* Main dashboard */}
-                <Route path="/dashboard" element={<DashboardPage />} />
-                
-                {/* Device management */}
-                <Route path="/devices" element={<DevicesPage />} />
-                <Route path="/devices/:deviceId" element={<DeviceDetailPage />} />
-                
-                {/* Monitoring */}
-                <Route path="/metrics" element={<MetricsPage />} />
-                <Route path="/alerts" element={<AlertsPage />} />
-                <Route path="/topology" element={<TopologyPage />} />
-                
-                {/* Reports */}
-                <Route path="/reports" element={<ReportsPage />} />
-                
-                {/* Settings */}
-                <Route path="/settings" element={<SettingsPage />} />
-                
-                {/* 404 page */}
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </Layout>
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Fallback for unauthenticated users */}
-      <Route
-        path="*"
-        element={<Navigate to="/login" replace />}
-      />
+      <Route element={<Shell />}>
+        <Route index element={<Overview />} />
+        <Route path="devices" element={<Devices />} />
+        <Route path="devices/:id" element={<DeviceDetail />} />
+        <Route path="map" element={<Topology />} />
+        <Route path="metrics" element={<Metrics />} />
+        <Route path="alerts" element={<Alerts />} />
+        <Route path="reports" element={<Reports />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
     </Routes>
   );
-};
-
-export default App;
+}

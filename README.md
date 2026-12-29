@@ -1,228 +1,100 @@
 # CloudNet Monitor
 
-[![Deploy to Render](https://img.shields.io/badge/deploy-render-blue?style=flat-square&logo=render)](https://render.com/deploy?repo=https://github.com/TejaswiBhavani/cloudnet-monitor)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
-[![GitHub Issues](https://img.shields.io/github/issues/TejaswiBhavani/cloudnet-monitor?style=flat-square)](https://github.com/TejaswiBhavani/cloudnet-monitor/issues)
-[![Documentation](https://img.shields.io/badge/docs-complete-green?style=flat-square)](./README.md)
+Watches the devices on a network over SNMP, draws the network as a live map, and tells you which fault caused an outage instead of sending one alert per device.
 
-**A Comprehensive Network Monitoring Platform for Modern Infrastructure**
+It starts with a simulated office network of 12 devices, so you can try everything without owning a switch.
 
-CloudNet Monitor is a modern network observability platform that provides real-time monitoring and historical analysis of network infrastructure. It supports multi-vendor environments and provides visibility across network hardware, servers, cloud infrastructure, and applications.
+![Overview page with the live network map](docs/overview.jpg)
 
-## 🌐 Live Deployment
+## Try it
 
-**🚀 Deploy Your Own Instance:**
+You need [Node.js](https://nodejs.org) 20 or newer.
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/TejaswiBhavani/cloudnet-monitor)
-
-**After deployment, your URLs will be:**
-- **Frontend Dashboard**: `https://cloudnet-monitor-frontend-[YOUR-ID].onrender.com`
-- **Backend API**: `https://cloudnet-monitor-backend-[YOUR-ID].onrender.com`
-- **Health Check**: `https://cloudnet-monitor-backend-[YOUR-ID].onrender.com/health`
-- **API Documentation**: `https://cloudnet-monitor-backend-[YOUR-ID].onrender.com/api`
-
-> **🔍 Finding Your URLs**: After deployment, visit your [Render Dashboard](https://dashboard.render.com) to find the exact URLs assigned to your services. Render assigns unique IDs to prevent conflicts.
-
-### Deployment Status Verification
-
-Test your deployment using our verification script:
 ```bash
-# Replace with your actual backend URL
-./test-deployment.sh https://cloudnet-monitor-backend-YOUR-ID.onrender.com
-```
-
-**Expected Response** for a healthy deployment:
-```json
-{
-  "status": "healthy",
-  "timestamp": "2024-01-01T12:00:00.000Z",
-  "uptime": 123.45,
-  "version": "1.0.0"
-}
-```
-
-### Dynamic Status Badges (After Deployment)
-
-Once you have your deployment URLs, you can use these badge URLs to show real-time status in your own README or documentation:
-
-**Backend Status Badge:**
-```markdown
-[![Backend Status](https://img.shields.io/website?down_color=red&down_message=offline&label=backend&style=flat-square&up_color=green&up_message=online&url=https%3A%2F%2Fyour-backend-url.onrender.com%2Fhealth)](https://your-backend-url.onrender.com/health)
-```
-
-**Frontend Status Badge:**
-```markdown
-[![Frontend Status](https://img.shields.io/website?down_color=red&down_message=offline&label=frontend&style=flat-square&up_color=green&up_message=online&url=https%3A%2F%2Fyour-frontend-url.onrender.com)](https://your-frontend-url.onrender.com)
-```
-
-Just replace `your-backend-url` and `your-frontend-url` with your actual Render URLs.
-
-## 🚀 Quick Deploy (FREE)
-
-**✨ 100% FREE**: Render + InfluxDB Cloud free tiers = $0/month 🎉
-
-📋 **After deployment**: [Complete Verification Guide](./DEPLOYMENT_VERIFICATION.md) | [Quick Test Script](./test-deployment.sh)
-
-## Overview
-
-CloudNet Monitor is a modern network observability platform that provides real-time monitoring and historical analysis of network infrastructure. It supports multi-vendor environments and provides visibility across network hardware, servers, cloud infrastructure, and applications.
-
-## Architecture
-
-### High-Level System Architecture
-
-The system follows a modular, multi-layered architecture:
-
-1. **Data Collection Layer**: Gathers telemetry data using SNMP, NetFlow/IPFIX/sFlow, and active monitoring
-2. **Data Processing and Storage Layer**: Time-series database for metrics + PostgreSQL for metadata
-3. **Backend API and Logic Layer**: Node.js/Express for real-time API + Python for data processing
-4. **Presentation Layer**: React frontend with interactive data visualizations
-
-### Technology Stack
-
-- **Backend**: Node.js/Express (real-time API), Python (data processing)
-- **Frontend**: React with Recharts for visualization
-- **Database**: InfluxDB/Amazon Timestream (time-series) + PostgreSQL (metadata)
-- **Cloud Infrastructure**: AWS (VPC, ECS, RDS, Lambda)
-- **Monitoring Protocols**: SNMP, NetFlow/IPFIX, sFlow, Active monitoring
-
-## Key Features
-
-### Core Monitored Components
-- Network Hardware (routers, switches, firewalls)
-- Servers (physical and virtual)
-- Cloud Infrastructure (VMs, containers, managed services)
-- Applications and URLs
-- Endpoints (printers, UPS, IoT devices)
-
-### Key Performance Indicators (KPIs)
-- **Availability**: Device status, server uptime, interface status
-- **Performance**: Bandwidth utilization, latency, packet loss, error rates
-- **Resource Utilization**: CPU load, memory consumption, disk usage
-- **Traffic Analysis**: Throughput, packet rates, top talkers
-- **Wireless Metrics**: Wi-Fi connectivity, channel utilization
-
-## Quick Start
-
-### 🚀 Deploy to Render (Recommended)
-
-The fastest way to get CloudNet Monitor running in production **completely FREE**:
-
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/TejaswiBhavani/cloudnet-monitor)
-
-**✨ 100% Free Deployment**:
-- Render free tier (backend + database + frontend)
-- InfluxDB Cloud free tier (metrics storage)
-- **Total cost: $0/month** 🎉
-
-**Prerequisites**: 
-- GitHub account
-- Render account (free tier)
-- InfluxDB Cloud account (free tier)
-
-**Steps**:
-1. Click the deploy button above
-2. Sign up for [InfluxDB Cloud](https://cloud.influxdata.com)
-3. Configure InfluxDB environment variables in Render
-4. Access your deployed application
-
-📖 **Comprehensive Guides**:
-- **Quick Deployment**: [DEPLOYMENT_STATUS.md](./DEPLOYMENT_STATUS.md) - Verification & status checking
-- **Detailed Setup**: [RENDER_DEPLOYMENT.md](./RENDER_DEPLOYMENT.md) - Complete deployment guide
-- **Configuration**: [SETUP.md](./SETUP.md) - Post-deployment setup
-
-### 🔍 Check Deployment Status
-
-After deploying, verify your application:
-
-1. **Backend Health**: `https://your-backend-url.onrender.com/health`
-2. **Frontend Access**: Open your frontend URL in browser
-3. **API Documentation**: `https://your-backend-url.onrender.com/api`
-
-> **Note**: Render assigns unique URLs to your deployment. Check your Render dashboard for the actual URLs.
-
-📋 **Full Verification Guide**: [DEPLOYMENT_STATUS.md](./DEPLOYMENT_STATUS.md)
-
-### 🐳 Local Development with Docker
-
-### Prerequisites
-- Node.js 18+
-- Python 3.9+
-- Docker and Docker Compose
-- AWS CLI (for cloud deployment)
-
-### Local Development
-
-1. Clone the repository:
-```bash
-git clone https://github.com/TejaswiBhavani/cloudnet-monitor.git
-cd cloudnet-monitor
-```
-
-2. Install dependencies:
-```bash
-# Backend dependencies
-cd backend
 npm install
-
-# Frontend dependencies
-cd ../frontend
-npm install
-
-# Python dependencies
-cd ../data-processing
-pip install -r requirements.txt
+npm run build
+npm start
 ```
 
-3. Start the development environment:
+Open http://localhost:3001 and choose **Explore the demo**. Open a device, choose **Simulate a fault**, and the monitor finds it within a minute.
+
+To sign in as the administrator, use the name `admin` and the password printed in the terminal, or set `ADMIN_PASSWORD` yourself.
+
+## What it does
+
+- **Polls real devices.** SNMP v1 and v2c: response time, CPU, memory, and traffic, errors and state for every interface. It uses standard MIBs, plus Cisco's own CPU and memory values.
+- **Finds the cause of an outage.** Each device knows what it is connected through. If a switch fails, you get one critical alert for the switch, and the devices behind it are marked as out of reach because of it.
+- **Learns what is normal.** A running average and spread per device and metric flag readings that are unusual for that device, even below any fixed limit.
+- **Forecasts capacity.** It fits a line through the past day of memory and link use, and says when they will reach 90%. It stays silent if the trend is not steady.
+- **Updates live** over a WebSocket. The map shows how busy each link is.
+- **Alert rules** with a limit, a duration and a severity. Alerts can go to Slack, Discord or any webhook.
+- **Availability reports** to print or download as CSV, and a `/metrics` address for Prometheus.
+- **Accounts** with three roles: viewer, operator and administrator.
+
+![Core switch down: one critical alert, 11 devices grouped under it](docs/outage.jpg)
+
+## The simulated network
+
+The 12 demo devices are real SNMP agents running on local ports. The monitor polls them exactly as it would poll hardware, so the numbers go through the whole system. Only the devices and their first 24 hours of history are invented. Set `DEMO_MODE=false` to turn them off before you first start the app for real use.
+
+## Monitor your own devices
+
+1. Turn on SNMP on the device, and allow this server's address to read it.
+2. Sign in as the administrator, and choose **Devices**, then **Add device**.
+3. Set **Reached through** to the device it is plugged into. This is what makes the cause of an outage clear.
+
+SNMP v1 and v2c send their community string without encryption, so keep the monitor on a trusted network. SNMP v3 is not supported yet.
+
+## Settings
+
+Copy `backend/.env.example` to `backend/.env`. Every setting is optional.
+
+| Setting | What it does |
+| --- | --- |
+| `ADMIN_PASSWORD` | Password for the first `admin` account |
+| `JWT_SECRET` | Keeps people signed in when the server restarts |
+| `DEMO_MODE` | `false` removes the simulated network and the demo sign-in |
+| `DATABASE_URL` | A PostgreSQL address. Without it, a built-in database is used |
+| `EMBEDDED_DB_DIR` | Folder for the built-in database. Without it, data is lost on restart |
+| `POLL_INTERVAL_SECONDS` | How often to poll, 15 by default |
+| `ALERT_WEBHOOK_URL` | Where to send alerts |
+| `PROMETHEUS_TOKEN` | Turns on `/metrics`, with this as the bearer token |
+
+## Deploy
+
+**Docker**, with PostgreSQL: set `POSTGRES_PASSWORD`, `ADMIN_PASSWORD` and `JWT_SECRET`, then run `docker compose up --build`.
+
+**Render**: [create a Blueprint from this repository](https://render.com/deploy?repo=https://github.com/TejaswiBhavani/cloudnet-monitor). It makes one free web service that runs the demo.
+
+## How it is built
+
+```mermaid
+flowchart LR
+  D[Network devices] -- SNMP --> P[Polling engine]
+  S[Simulated devices] -- SNMP --> P
+  P --> A[Alerts, anomaly detection, forecasts]
+  P --> DB[(PostgreSQL or built-in database)]
+  A --> DB
+  DB --> API[Express API]
+  P -- WebSocket --> UI[React dashboard]
+  API --> UI
+  API --> M[Prometheus]
+  A --> W[Webhook]
+```
+
+- `backend/`: Node.js, Express, net-snmp, PostgreSQL. With no database address it uses [PGlite](https://pglite.dev), which is PostgreSQL running inside the app.
+- `frontend/`: React, TypeScript, Vite, Material UI, TanStack Query, D3 and Recharts.
+
+## Develop
+
 ```bash
-docker-compose up -d
+npm run dev     # API on port 3001, dashboard on port 3000, both reload on change
+npm test
+npm run lint
 ```
 
-4. Access the dashboard at `http://localhost:3000`
-
-### Production Deployment
-
-The system is designed for deployment on AWS using:
-- Amazon ECS for containerized services
-- Amazon RDS for PostgreSQL
-- Amazon Timestream for time-series data
-- Amazon VPC for secure networking
-- AWS Lambda for data processing functions
-
-See `docs/deployment.md` for detailed deployment instructions.
-
-## Project Structure
-
-```
-cloudnet-monitor/
-├── backend/                 # Node.js/Express API server
-├── frontend/               # React dashboard UI
-├── data-processing/        # Python data processing services
-├── data-collection/        # Data collection modules (SNMP, Flow)
-├── infrastructure/         # AWS CloudFormation/Terraform configs
-├── docs/                   # Documentation
-├── docker/                 # Docker configurations
-└── scripts/               # Deployment and utility scripts
-```
-
-## Security
-
-The system implements enterprise-grade security:
-- AWS VPC with public/private subnet architecture
-- IAM roles with least privilege principle
-- Security groups and NACLs for network protection
-- Encrypted data storage and transmission
-- Multi-factor authentication
-
-## Contributing
-
-Please read `CONTRIBUTING.md` for details on our code of conduct and the process for submitting pull requests.
+The backend tests start the whole system and poll the simulated devices over SNMP. Set `TEST_DATABASE_URL` to run them on an empty PostgreSQL database instead of the built-in one.
 
 ## License
 
-This project is licensed under the MIT License - see the `LICENSE` file for details.
-
-## Support
-
-For support and documentation, please visit our [documentation site](docs/) or create an issue in this repository.
+[MIT](LICENSE)

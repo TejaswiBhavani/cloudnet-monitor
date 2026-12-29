@@ -84,3 +84,23 @@ test('this computer can be monitored, and a walk past its last value ends', asyn
     assert.ok(reading.interfaces.length > 0);
   }
 });
+
+test('a pause of the monitor itself does not count as a slow device', async () => {
+  const first = { fast: 5, stalled: 110, slow: 270, silent: 150 };
+  const again = { stalled: 6, slow: 260 };
+  const timed = [];
+  const saved = [];
+  const devices = Object.keys(first).map((id) => ({ id, enabled: true }));
+  const monitor = new Monitor({
+    store: { devices: async () => devices, addSamples: async (samples) => saved.push(...samples) },
+    alerts: { evaluate: async () => {} },
+    config: { maxConcurrentPolls: 2, pollIntervalMs: 15000, snmpTimeoutMs: 100 },
+    poll: async ({ id }) => ({ latency: first[id], cpu: 1, memory: 1, uptime: 1, description: '', interfaces: [] }),
+    time: async ({ id }) => { timed.push(id); if (!again[id]) throw new Error('No answer'); return again[id]; },
+  });
+  await monitor.round();
+  const latency = Object.fromEntries(saved.filter((s) => s.metric === 'latency').map((s) => [s.deviceId, s.value]));
+  assert.deepEqual(latency, { fast: 5, stalled: 6, slow: 260, silent: 150 });
+  assert.equal(monitor.view('stalled').metrics.latency, 6);
+  assert.deepEqual(timed.sort(), ['silent', 'slow', 'stalled']);
+});

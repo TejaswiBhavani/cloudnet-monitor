@@ -1,14 +1,17 @@
-const { collect } = require('./snmp');
+const { collect, responseTime } = require('./snmp');
 const { counterRate } = require('./analytics');
 const logger = require('./logger');
 
 const FAILURES_BEFORE_DOWN = 2;
 const RECHECK_MS = 3000;
+// Response times above this are measured again, see confirmSlow().
+const SLOW_MS = 20;
+const CONFIRM_AT_ONCE = 3;
 
 /** Polls every device in rounds, stores the readings and hands the result to the alert engine. */
 class Monitor {
-  constructor({ store, alerts, config, onRound = () => {}, poll = collect }) {
-    Object.assign(this, { store, alerts, config, onRound, poll });
+  constructor({ store, alerts, config, onRound = () => {}, poll = collect, time = responseTime }) {
+    Object.assign(this, { store, alerts, config, onRound, poll, time });
     this.states = new Map();
     this.timer = null;
     this.running = null;
@@ -46,17 +49,40 @@ class Monitor {
     const active = new Set(devices.map((d) => d.id));
     for (const id of this.states.keys()) if (!active.has(id)) this.states.delete(id);
 
-    const queue = [...devices];
     const samples = [];
-    const worker = async () => {
-      for (let device = queue.shift(); device; device = queue.shift()) samples.push(...(await this.pollDevice(device)));
-    };
-    await Promise.all(Array.from({ length: this.config.maxConcurrentPolls }, worker));
+    await this.forEach(devices, async (device) => samples.push(...(await this.pollDevice(device))));
+    await this.confirmSlow(devices, samples);
 
     await this.store.addSamples(samples);
     await this.alerts.evaluate(devices, this.states);
     this.lastRound = Date.now();
     this.onRound();
+  }
+
+  /** Runs the work for every device, a limited number at a time. */
+  async forEach(devices, work, atOnce = this.config.maxConcurrentPolls) {
+    const queue = [...devices];
+    const worker = async () => {
+      for (let device = queue.shift(); device; device = queue.shift()) await work(device);
+    };
+    await Promise.all(Array.from({ length: atOnce }, worker));
+  }
+
+  /**
+   * Reading many devices at once can stall this process on a small or busy computer, and the wait then looks like
+   * a slow device. So once the reading is done, slow answers are measured again and the fastest time counts.
+   * Only a few at a time, or this would cause the same stall, and never for more than a third of the interval.
+   */
+  async confirmSlow(devices, samples) {
+    const slow = samples.filter((s) => s.metric === 'latency' && s.value > SLOW_MS);
+    const byId = new Map(devices.map((d) => [d.id, d]));
+    const deadline = Date.now() + this.config.pollIntervalMs / 3;
+    await this.forEach(slow, async (sample) => {
+      if (Date.now() > deadline) return;
+      const again = await this.time(byId.get(sample.deviceId), { timeoutMs: this.config.snmpTimeoutMs }, { enough: SLOW_MS }).catch(() => Infinity);
+      sample.value = Math.min(sample.value, again);
+      this.states.get(sample.deviceId).metrics.latency = sample.value;
+    }, CONFIRM_AT_ONCE);
   }
 
   async pollDevice(device) {

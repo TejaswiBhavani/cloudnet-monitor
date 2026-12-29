@@ -96,8 +96,8 @@ async function readInterfaces(read) {
   });
 }
 
-/** Polls one device. Throws when it does not answer. */
-async function collect(device, { timeoutMs = 1500, retries = 1 } = {}) {
+/** Opens a session, runs the work and always closes the session again. */
+async function connect(device, { timeoutMs = 1500, retries = 1 } = {}, work) {
   // Look the name up first, so the response time measures the device and not the name server.
   const { address, family } = net.isIP(device.host) ? { address: device.host, family: net.isIP(device.host) } : await dns.lookup(device.host);
   const session = snmp.createSession(address, device.community, {
@@ -111,14 +111,7 @@ async function collect(device, { timeoutMs = 1500, retries = 1 } = {}) {
   let socketError = null;
   session.on('error', (error) => { socketError = error; });
   try {
-    const started = process.hrtime.bigint();
-    const [description, ticks] = await get(session, [`${oids.sysDescr}.0`, `${oids.sysUpTime}.0`]);
-    const latency = Number(process.hrtime.bigint() - started) / 1e6;
-    const read = (oid) => column(session, oid);
-    const objectId = (await read(oids.sysObjectId)).get('0');
-    const interfaces = await readInterfaces(read);
-    const resources = await readResources(read, objectId, device.vendor);
-    return { latency, description: clean(description), uptime: ticks === null ? null : ticks / 100, interfaces, ...resources };
+    return await work(session);
   } catch (error) {
     throw socketError || error;
   } finally {
@@ -126,4 +119,35 @@ async function collect(device, { timeoutMs = 1500, retries = 1 } = {}) {
   }
 }
 
-module.exports = { collect, linkSpeed };
+/** Asks one small question and times the answer. */
+async function greet(session) {
+  const started = process.hrtime.bigint();
+  const [description, ticks] = await get(session, [`${oids.sysDescr}.0`, `${oids.sysUpTime}.0`]);
+  return { latency: Number(process.hrtime.bigint() - started) / 1e6, description, ticks };
+}
+
+/** Polls one device. Throws when it does not answer. */
+function collect(device, options) {
+  return connect(device, options, async (session) => {
+    const { latency, description, ticks } = await greet(session);
+    const read = (oid) => column(session, oid);
+    const objectId = (await read(oids.sysObjectId)).get('0');
+    const interfaces = await readInterfaces(read);
+    const resources = await readResources(read, objectId, device.vendor);
+    return { latency, description: clean(description), uptime: ticks === null ? null : ticks / 100, interfaces, ...resources };
+  });
+}
+
+/** The fastest of a few answers, in milliseconds; stops early once one is fast enough. A device that is really slow is slow every time. */
+function responseTime(device, options, { tries = 3, pauseMs = 120, enough = 0 } = {}) {
+  return connect(device, options, async (session) => {
+    let fastest = Infinity;
+    for (let i = 0; i < tries && fastest > enough; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, pauseMs));
+      fastest = Math.min(fastest, (await greet(session)).latency);
+    }
+    return fastest;
+  });
+}
+
+module.exports = { collect, responseTime, linkSpeed };
